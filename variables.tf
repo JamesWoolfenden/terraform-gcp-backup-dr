@@ -22,7 +22,6 @@ variable "location" {
 variable "kms_key_name" {
   type        = string
   description = "Resource name of the Cloud KMS key used to encrypt backups and restored disks (CMEK)"
-  sensitive   = true
 
   validation {
     condition     = length(trimspace(var.kms_key_name)) > 0
@@ -92,12 +91,12 @@ variable "restored_instance_name" {
 
 variable "restored_instance_machine_type" {
   type        = string
-  description = "Machine type of the restored Compute Engine instance"
-  default     = "e2-standard-2"
+  description = "Machine type of the restored Compute Engine instance, required when var.backup_id is set"
+  default     = ""
 
   validation {
-    condition     = length(trimspace(var.restored_instance_machine_type)) > 0
-    error_message = "var.restored_instance_machine_type must be a non-empty string"
+    condition     = var.restored_instance_machine_type == "" || can(regex("^[a-z0-9]+-[a-z0-9-]+$", var.restored_instance_machine_type))
+    error_message = "var.restored_instance_machine_type must be a machine type, e.g. e2-standard-2 or n2-custom-4-16384"
   }
 }
 

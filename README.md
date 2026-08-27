@@ -1,7 +1,7 @@
 # terraform-gcp-backup-dr
 
 [![Build Status](https://github.com/JamesWoolfenden/terraform-gcp-backup-dr/workflows/Verify/badge.svg?branch=master)](https://github.com/JamesWoolfenden/terraform-gcp-backup-dr)
-[![Latest Release](https://img.shields.io/github/release/terraform-gcp-backup-dr.svg)](https://github.com/JamesWoolfenden/terraform-gcp-backup-dr/releases/latest)
+[![Latest Release](https://img.shields.io/github/release/JamesWoolfenden/terraform-gcp-backup-dr.svg)](https://github.com/JamesWoolfenden/terraform-gcp-backup-dr/releases/latest)
 [![GitHub tag (latest SemVer)](https://img.shields.io/github/tag/JamesWoolfenden/terraform-gcp-backup-dr.svg?label=latest)](https://github.com/JamesWoolfenden/terraform-gcp-backup-dr/releases/latest)
 ![Terraform Version](https://img.shields.io/badge/tf-%3E%3D1.5.0-blue.svg)
 [![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit&logoColor=white)](https://github.com/pre-commit/pre-commit)
@@ -32,9 +32,11 @@ deleting the vault. The module refuses anything under 7 days and defaults to
 28. `access_restriction = "WITHIN_ORGANIZATION"` stops backups being shared
 outside the organization.
 
-Set `backup_id`, `data_source_id`, `network` and `subnetwork` to also restore
-a backup into a new instance; leave `backup_id` empty and only the vault is
-created.
+Set `backup_id`, `data_source_id`, `network`, `subnetwork` and
+`restored_instance_machine_type` to also restore a backup into a new instance;
+leave `backup_id` empty and only the vault is created. The restore does not
+preserve the source instance's machine type, so the target shape has to be
+stated explicitly.
 
 <!-- BEGINNING OF PRE-COMMIT-TERRAFORM DOCS HOOK -->
 ## Requirements
@@ -71,7 +73,7 @@ No modules.
 | <a name="input_location"></a> [location](#input\_location) | Region of the backup vault | `string` | `"europe-west2"` | no |
 | <a name="input_minimum_enforced_retention_duration"></a> [minimum\_enforced\_retention\_duration](#input\_minimum\_enforced\_retention\_duration) | Minimum period a backup cannot be deleted for, in seconds with an s suffix | `string` | `"2419200s"` | no |
 | <a name="input_network"></a> [network](#input\_network) | Self-link of the network the restored instance attaches to | `string` | `""` | no |
-| <a name="input_restored_instance_machine_type"></a> [restored\_instance\_machine\_type](#input\_restored\_instance\_machine\_type) | Machine type of the restored Compute Engine instance | `string` | `"e2-standard-2"` | no |
+| <a name="input_restored_instance_machine_type"></a> [restored\_instance\_machine\_type](#input\_restored\_instance\_machine\_type) | Machine type of the restored Compute Engine instance, required when var.backup\_id is set | `string` | `""` | no |
 | <a name="input_restored_instance_name"></a> [restored\_instance\_name](#input\_restored\_instance\_name) | Name of the restored Compute Engine instance | `string` | `"restored-instance"` | no |
 | <a name="input_subnetwork"></a> [subnetwork](#input\_subnetwork) | Self-link of the subnetwork the restored instance attaches to | `string` | `""` | no |
 
@@ -81,6 +83,7 @@ No modules.
 | ---- | ----------- |
 | <a name="output_backup_vault_id"></a> [backup\_vault\_id](#output\_backup\_vault\_id) | ID of the backup vault |
 | <a name="output_backup_vault_name"></a> [backup\_vault\_name](#output\_backup\_vault\_name) | Resource name of the backup vault |
+| <a name="output_restore_workload_id"></a> [restore\_workload\_id](#output\_restore\_workload\_id) | ID of the restore workload, null when var.backup\_id is unset |
 | <a name="output_service_account"></a> [service\_account](#output\_service\_account) | Service account the backup vault uses to access the CMEK key |
 <!-- END OF PRE-COMMIT-TERRAFORM DOCS HOOK -->
 
