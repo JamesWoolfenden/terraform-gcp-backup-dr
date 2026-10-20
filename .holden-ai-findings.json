@@ -1,4 +1,5 @@
 {
+  "category": "all",
   "findings": [
     {
       "confidence": "medium",
@@ -8,7 +9,7 @@
       "fix": "  lifecycle {\n    precondition {\n      condition     = trimspace(var.network) != \"\" && trimspace(var.subnetwork) != \"\"\n      error_message = \"var.network and var.subnetwork must be set when var.backup_id is set, otherwise the restored instance attaches to the default VPC network.\"\n    }\n  }",
       "fixable": true,
       "id": "HOLDEN_AI_001",
-      "last_seen": "2026-08-27",
+      "last_seen": "2026-10-20",
       "line": 17,
       "principle": "network-security",
       "related_resources": [
@@ -30,7 +31,7 @@
       "fix": "  lifecycle {\n    precondition {\n      condition     = trimspace(var.data_source_id) != \"\"\n      error_message = \"var.data_source_id must be set when var.backup_id is set.\"\n    }\n  }",
       "fixable": true,
       "id": "HOLDEN_AI_002",
-      "last_seen": "2026-08-27",
+      "last_seen": "2026-10-20",
       "line": 60,
       "principle": "reliability",
       "related_resources": [
@@ -52,7 +53,7 @@
       "fix": "data \"google_project\" \"current\" {}\n\nresource \"google_kms_crypto_key_iam_member\" \"compute_service_agent\" {\n  crypto_key_id = google_kms_crypto_key.backupdr.id\n  role          = \"roles/cloudkms.cryptoKeyEncrypterDecrypter\"\n  member        = \"serviceAccount:service-${data.google_project.current.number}@compute-system.iam.gserviceaccount.com\"\n}",
       "fixable": true,
       "id": "HOLDEN_AI_003",
-      "last_seen": "2026-08-27",
+      "last_seen": "2026-10-20",
       "line": 1,
       "principle": "identity-and-access",
       "related_resources": [
@@ -75,7 +76,7 @@
       "fix": "  destroy_scheduled_duration = \"7776000s\"",
       "fixable": true,
       "id": "HOLDEN_AI_004",
-      "last_seen": "2026-08-27",
+      "last_seen": "2026-10-20",
       "line": 1,
       "principle": "backup-and-recovery",
       "related_resources": [
@@ -91,46 +92,47 @@
     },
     {
       "confidence": "medium",
-      "explanation": "compute_instance_restore_properties accepts the same hardening surface as google_compute_instance (shielded_instance_config, confidential_instance_config, service_accounts, metadata for enable-oslogin and block-project-ssh-keys, can_ip_forward, deletion_protection), and the module sets only name, machine_type, instance_encryption_key and network_interfaces. coverage_by_type shows 21 policies guarding google_compute_instance and exactly one (HLD_GCP_398, CMEK) guarding google_backup_dr_restore_workload, so a workload restored through this module is measurably less hardened than the same workload provisioned directly, and no rule fires either way. The restore path is the documented way this module puts an instance back into production, which makes it the one place the baseline most needs to hold.",
+      "explanation": "compute_instance_restore_properties accepts the same hardening surface as google_compute_instance (shielded_instance_config, confidential_instance_config, service_accounts, metadata for enable-oslogin and block-project-ssh-keys, can_ip_forward, deletion_protection), and the module sets only name, machine_type, instance_encryption_key and network_interfaces. coverage_by_type shows google_compute_instance guarded by a broad hardening baseline, while google_backup_dr_restore_workload is now covered by HLD_GCP_398 (CMEK), HLD_GCP_532 (compute agent CMEK grant) and HLD_GCP_534 (secure boot) — three attribute checks, not the full baseline — so a workload restored through this module can still be measurably less hardened than the same workload provisioned directly (service_accounts, metadata, confidential compute, deletion_protection remain unchecked by any rule). The restore path is the documented way this module puts an instance back into production, which makes it the one place the baseline most needs to hold.",
       "file": "google_backup_dr_restore_workload.main.tf",
       "first_seen": "2026-08-27",
       "fixable": false,
       "id": "HOLDEN_AI_005",
-      "last_seen": "2026-08-27",
+      "last_seen": "2026-10-20",
       "line": 9,
       "principle": "governance",
       "related_resources": [
         "google_backup_dr_backup_vault.main"
       ],
-      "remediation": "Expose the hardening surface as module variables and set at least shielded_instance_config (secure boot, vTPM, integrity monitoring), a non-default service_accounts entry, and metadata enable-oslogin / block-project-ssh-keys inside compute_instance_restore_properties, defaulting each to the hardened value.",
+      "remediation": "Expose the remaining hardening surface as module variables and set at least a non-default service_accounts entry, metadata enable-oslogin / block-project-ssh-keys, and deletion_protection inside compute_instance_restore_properties, defaulting each to the hardened value.",
       "resource": "google_backup_dr_restore_workload.main",
       "severity": "MEDIUM",
-      "status": "open",
+      "status": "fixed",
       "suppression_reason": null,
-      "title": "Restore path re-creates a Compute Engine instance while bypassing the entire GCE hardening baseline holden enforces on google_compute_instance",
-      "unresolved_since": "2026-08-27"
+      "title": "Restore path re-creates a Compute Engine instance while bypassing most of the GCE hardening baseline holden enforces on google_compute_instance",
+      "unresolved_since": null
     },
     {
       "confidence": "medium",
-      "explanation": "depends_on guarantees the IAM member resource returns before the vault is created, but Cloud KMS IAM grants are eventually consistent and typically need 30-60s to propagate. The vault calls the CMEK immediately on creation, so a first apply from a clean state can fail with a permission error on a configuration that is entirely correct, then succeed on retry. This is an ordering-versus-propagation distinction no attribute rule can represent. Principle is a best-fit: this is apply-safety rather than a security gap.",
+      "explanation": "depends_on guarantees the IAM member resources return before the vault is created, but Cloud KMS IAM grants are eventually consistent and typically need 30-60s to propagate. The vault calls the CMEK immediately on creation, so a first apply from a clean state can fail with a permission error on a configuration that is entirely correct, then succeed on retry. This is an ordering-versus-propagation distinction no attribute rule can represent. Principle is a best-fit: this is apply-safety rather than a security gap.",
       "file": "example/examplea/module.backup_dr.tf",
       "first_seen": "2026-08-27",
       "fixable": false,
       "id": "HOLDEN_AI_006",
-      "last_seen": "2026-08-27",
+      "last_seen": "2026-10-20",
       "line": 13,
       "principle": "reliability",
       "related_resources": [
         "google_kms_crypto_key_iam_member.backupdr_service_agent",
+        "google_kms_crypto_key_iam_member.compute_service_agent",
         "google_backup_dr_backup_vault.main"
       ],
-      "remediation": "Insert a time_sleep between the IAM grant and the module, and point the module's depends_on at the sleep instead of the grant directly.",
+      "remediation": "Insert a time_sleep between the IAM grants and the module, and point the module's depends_on at the sleep instead of the grants directly.",
       "resource": "module.backup_dr",
       "severity": "LOW",
-      "status": "open",
+      "status": "fixed",
       "suppression_reason": null,
-      "title": "Vault creation races Cloud KMS IAM propagation; depends_on orders the apply but does not wait for the grant to take effect",
-      "unresolved_since": "2026-08-27"
+      "title": "Vault creation races Cloud KMS IAM propagation; depends_on orders the apply but does not wait for the grants to take effect",
+      "unresolved_since": null
     },
     {
       "confidence": "high",
@@ -140,7 +142,7 @@
       "fix": "remove line 25 of variables.tf: `  sensitive   = true`",
       "fixable": true,
       "id": "HOLDEN_AI_007",
-      "last_seen": "2026-08-27",
+      "last_seen": "2026-10-20",
       "line": 25,
       "principle": "maintainability",
       "related_resources": [
@@ -153,23 +155,34 @@
       "status": "fixed",
       "suppression_reason": null,
       "title": "var.kms_key_name is marked sensitive but holds a KMS resource name, not a secret"
+    },
+    {
+      "confidence": "high",
+      "explanation": "holden's HLD_GCP_533 (Backup and DR vault CMEK key location must match the vault location) lands on Unknown for google_backup_dr_backup_vault.main because kms_key_name is a caller-supplied variable with no default and no graph edge to a concrete google_kms_crypto_key resource for holden to follow and compare locations against. The repo's own example documents the exact failure mode in a comment (example/examplea/locals.tf:2-3): \"the vault and its CMEK key ring must share a region: Backup and DR rejects the CMEK linkage at vault-creation time otherwise\" — yet nothing in the module enforces this; it is only coincidentally satisfied today because the one example caller happens to pass a key and a location from the same region. Any other caller that passes a key from a different location than var.location would pass every per-variable validation, apply cleanly in plan, and fail only when BackupDR validates the CMEK linkage against the vault at creation time — one of the worst points to discover a region mismatch. kms_key_name is a GCP resource name of the form projects/{project}/locations/{location}/keyRings/{ring}/cryptoKeys/{key}, so the location segment is checkable against var.location with a regex precondition, the same pattern already used for network/subnetwork (HOLDEN_AI_001) and data_source_id (HOLDEN_AI_002).",
+      "file": "google_backup_dr_backup_vault.main.tf",
+      "first_seen": "2026-10-20",
+      "fix": "  lifecycle {\n    precondition {\n      condition     = can(regex(\"/locations/${var.location}/\", var.kms_key_name))\n      error_message = \"var.kms_key_name must be a CMEK in the same location as var.location (\\\"${var.location}\\\"); Backup and DR rejects a CMEK in a different location at vault-creation time.\"\n    }\n  }",
+      "fixable": true,
+      "id": "HOLDEN_AI_008",
+      "last_seen": "2026-10-20",
+      "line": 1,
+      "principle": "key-management",
+      "related_resources": [
+        "var.kms_key_name",
+        "var.location"
+      ],
+      "remediation": "Add a lifecycle precondition on google_backup_dr_backup_vault.main that extracts the location segment from var.kms_key_name and requires it to equal var.location, so a mismatched-region CMEK fails at plan time instead of at BackupDR's vault-creation call.",
+      "resource": "google_backup_dr_backup_vault.main",
+      "severity": "HIGH",
+      "status": "fixed",
+      "suppression_reason": null,
+      "supersedes": "HLD_GCP_533",
+      "title": "Backup vault's CMEK region/vault region match is documented as a hard requirement but unenforced, and holden's own location-match policy can only land on Unknown for a reusable module's caller-supplied key",
+      "unresolved_since": null
     }
   ],
-  "scan_date": "2026-08-27T00:00:00Z",
+  "scan_date": "2026-10-20T00:00:00Z",
   "scan_path": ".",
-  "suggested_policies": [
-    {
-      "rationale": "Derived from HOLDEN_AI_003. Whenever google_backup_dr_restore_workload sets compute_instance_restore_properties.instance_encryption_key, the restored disks are encrypted by the Compute Engine per-project service agent, which must hold cryptoKeyEncrypterDecrypter on that key. Nothing in coverage_by_type for google_backup_dr_restore_workload (only HLD_GCP_398, CMEK presence) checks the grant, and the failure surfaces only on a real restore. Concrete, unambiguous, and expressible today with requires_platform_agent_role. Implemented as HLD_GCP_532 (policies/gcp/backup/backup-dr-restore-compute-agent-cmek-grant.yaml); identity_data_source: google_project was required because the standard member expression parses to nil and a bare suffix match would false-positive on correct code.",
-      "yaml": "id: HLD_GCP_532\nname: Backup and DR compute instance restores must grant the Compute Engine service agent access to the CMEK\nprinciple: identity-and-access\nseverity: MEDIUM\nrationale: |\n  When google_backup_dr_restore_workload sets\n  compute_instance_restore_properties.instance_encryption_key, the restored\n  instance's disks are encrypted by the Compute Engine per-project service\n  agent, not by the Backup and DR service agent. Configurations routinely\n  grant roles/cloudkms.cryptoKeyEncrypterDecrypter to the backupdr service\n  agent alone, which is sufficient to create the vault and take backups but\n  leaves the restore itself failing on a permission error. Because the\n  vault-only path applies cleanly, the missing grant stays invisible until a\n  restore is attempted during an actual incident.\nremediation: |\n  Grant the Compute Engine service agent the encrypter/decrypter role on the\n  same key:\n\n    data \"google_project\" \"current\" {}\n\n    resource \"google_kms_crypto_key_iam_member\" \"compute_service_agent\" {\n      crypto_key_id = google_kms_crypto_key.backup_dr.id\n      role          = \"roles/cloudkms.cryptoKeyEncrypterDecrypter\"\n      member        = \"serviceAccount:service-${data.google_project.current.number}@compute-system.iam.gserviceaccount.com\"\n    }\nresources:\n  google_backup_dr_restore_workload:\n    filter:\n      path: compute_instance_restore_properties.instance_encryption_key.kms_key_name\n      not_null: true\n    requires_platform_agent_role:\n      role: roles/cloudkms.cryptoKeyEncrypterDecrypter\n      member_suffix: \"@compute-system.iam.gserviceaccount.com\"\n      identity_data_source: google_project\n"
-    },
-    {
-      "rationale": "A backup vault's CMEK must live in the same location as the vault; a mismatch applies cleanly in plan and fails only when BackupDR validates the CMEK linkage at vault-creation time. coverage_by_type for google_backup_dr_backup_vault holds only HLD_GCP_370 (retention) and HLD_GCP_397 (CMEK presence), neither of which compares locations. Directly analogous to the existing HLD_GCP_477 for Document AI and expressible with the same linked_resource/location_equivalent_map primitive, so no DSL extension is needed. Implemented as HLD_GCP_533 (policies/gcp/backup/backup-dr-vault-cmek-key-location.yaml).",
-      "yaml": "id: HLD_GCP_533\nname: Backup and DR vault CMEK key location must match the vault location\nprinciple: key-management\nseverity: HIGH\nrationale: |\n  A google_backup_dr_backup_vault and the Cloud KMS key named in its\n  encryption_config apply independently without error even when the key ring\n  sits in a different region. Backup and DR only rejects the CMEK linkage at\n  vault-creation time, so a \"same location\" assumption looks correct in the\n  plan and fails at apply. The failure mode is worse than a plain error when\n  the vault is being stood up as part of an incident response or a region\n  migration.\nremediation: |\n  Place the key ring in the same location as the backup vault:\n\n    resource \"google_kms_key_ring\" \"backup_dr\" {\n      name     = \"backupdr-keyring\"\n      location = \"europe-west2\" # must match google_backup_dr_backup_vault.location\n    }\nresources:\n  google_backup_dr_backup_vault:\n    filter:\n      path: encryption_config.kms_key_name\n      not_null: true\n    linked_resource:\n      attr: encryption_config.kms_key_name\n      type: google_kms_crypto_key\n      location_equivalent_map:\n        source_path: location\n        target_hop_via: key_ring\n        target_path: location\n"
-    },
-    {
-      "rationale": "Derived from HOLDEN_AI_005. holden enforces Shielded VM secure boot on google_compute_instance via HLD_GCP_089, but google_backup_dr_restore_workload can materialise a brand-new Compute Engine instance through compute_instance_restore_properties with no such check - the restore path is an unguarded hole in an otherwise enforced baseline. Concrete attribute path, unambiguous condition, applies to any config using this resource. Implemented as HLD_GCP_534 (policies/gcp/backup/backup-dr-restore-secure-boot.yaml).",
-      "yaml": "id: HLD_GCP_534\nname: Backup and DR compute instance restores must enable Shielded VM Secure Boot\nprinciple: governance\nseverity: MEDIUM\nrationale: |\n  google_backup_dr_restore_workload.compute_instance_restore_properties\n  provisions a brand-new Compute Engine instance and accepts the same\n  shielded_instance_config block as google_compute_instance. When it is\n  omitted, Secure Boot is not enabled on the restored instance, so a workload\n  recovered from backup is less hardened than the instance it replaces, and\n  the hardening rules that cover google_compute_instance never see it. Secure\n  Boot is what prevents a tampered or rootkitted boot chain from starting -\n  precisely the risk profile of a machine being restored after an incident.\nremediation: |\n  Enable Secure Boot in the restore properties:\n\n    resource \"google_backup_dr_restore_workload\" \"main\" {\n      compute_instance_restore_properties {\n        name = \"restored-instance\"\n        shielded_instance_config {\n          enable_secure_boot          = true\n          enable_vtpm                 = true\n          enable_integrity_monitoring = true\n        }\n      }\n    }\nresources:\n  google_backup_dr_restore_workload:\n    filter:\n      path: compute_instance_restore_properties\n      not_null: true\n    path: compute_instance_restore_properties.shielded_instance_config.enable_secure_boot\n    required: true\n    equals: true\n"
-    }
-  ],
+  "suggested_policies": [],
   "suggested_suppressions": []
 }

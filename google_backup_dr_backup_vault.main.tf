@@ -12,4 +12,11 @@ resource "google_backup_dr_backup_vault" "main" {
   }
 
   labels = var.labels
+
+  lifecycle {
+    precondition {
+      condition     = can(regex("/locations/${var.location}/", var.kms_key_name))
+      error_message = "var.kms_key_name must be a CMEK in the same location as var.location (\"${var.location}\"); Backup and DR rejects a CMEK in a different location at vault-creation time."
+    }
+  }
 }

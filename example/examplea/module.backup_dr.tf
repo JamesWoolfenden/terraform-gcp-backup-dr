@@ -11,7 +11,6 @@ module "backup_dr" {
   }
 
   depends_on = [
-    google_kms_crypto_key_iam_member.backupdr_service_agent,
-    google_kms_crypto_key_iam_member.compute_service_agent,
+    time_sleep.kms_iam_propagation,
   ]
 }

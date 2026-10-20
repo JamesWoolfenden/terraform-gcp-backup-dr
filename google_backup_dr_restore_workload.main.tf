@@ -7,8 +7,9 @@ resource "google_backup_dr_restore_workload" "main" {
   backup_id       = var.backup_id
 
   compute_instance_restore_properties {
-    name         = var.restored_instance_name
-    machine_type = var.restored_instance_machine_type
+    name                = var.restored_instance_name
+    machine_type        = var.restored_instance_machine_type
+    deletion_protection = var.restored_instance_deletion_protection
 
     instance_encryption_key {
       kms_key_name = var.kms_key_name
@@ -17,6 +18,31 @@ resource "google_backup_dr_restore_workload" "main" {
     network_interfaces {
       network    = var.network
       subnetwork = var.subnetwork
+    }
+
+    shielded_instance_config {
+      enable_secure_boot          = var.restored_instance_shielded_config.enable_secure_boot
+      enable_vtpm                 = var.restored_instance_shielded_config.enable_vtpm
+      enable_integrity_monitoring = var.restored_instance_shielded_config.enable_integrity_monitoring
+    }
+
+    confidential_instance_config {
+      enable_confidential_compute = var.restored_instance_confidential_compute
+    }
+
+    service_accounts {
+      email = local.restored_instance_service_account_email
+    }
+
+    metadata {
+      items {
+        key   = "enable-oslogin"
+        value = var.restored_instance_enable_oslogin ? "TRUE" : "FALSE"
+      }
+      items {
+        key   = "block-project-ssh-keys"
+        value = var.restored_instance_block_project_ssh_access ? "TRUE" : "FALSE"
+      }
     }
   }
 
