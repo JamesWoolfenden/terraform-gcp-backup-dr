@@ -59,6 +59,7 @@ No modules.
 | ---- | ---- |
 | [google_backup_dr_backup_vault.main](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/backup_dr_backup_vault) | resource |
 | [google_backup_dr_restore_workload.main](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/backup_dr_restore_workload) | resource |
+| [google_service_account.restored_instance](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/service_account) | resource |
 
 ## Inputs
 
@@ -73,8 +74,14 @@ No modules.
 | <a name="input_location"></a> [location](#input\_location) | Region of the backup vault | `string` | `"europe-west2"` | no |
 | <a name="input_minimum_enforced_retention_duration"></a> [minimum\_enforced\_retention\_duration](#input\_minimum\_enforced\_retention\_duration) | Minimum period a backup cannot be deleted for, in seconds with an s suffix | `string` | `"2419200s"` | no |
 | <a name="input_network"></a> [network](#input\_network) | Self-link of the network the restored instance attaches to | `string` | `""` | no |
+| <a name="input_restored_instance_block_project_ssh_access"></a> [restored\_instance\_block\_project\_ssh\_access](#input\_restored\_instance\_block\_project\_ssh\_access) | Set the block-project-ssh-keys metadata item on the restored instance | `bool` | `true` | no |
+| <a name="input_restored_instance_confidential_compute"></a> [restored\_instance\_confidential\_compute](#input\_restored\_instance\_confidential\_compute) | Enable Confidential Compute on the restored instance; requires a machine type that supports it (e.g. N2D, C2D) | `bool` | `false` | no |
+| <a name="input_restored_instance_deletion_protection"></a> [restored\_instance\_deletion\_protection](#input\_restored\_instance\_deletion\_protection) | Protect the restored Compute Engine instance from deletion | `bool` | `true` | no |
+| <a name="input_restored_instance_enable_oslogin"></a> [restored\_instance\_enable\_oslogin](#input\_restored\_instance\_enable\_oslogin) | Set the enable-oslogin metadata key on the restored instance | `bool` | `true` | no |
 | <a name="input_restored_instance_machine_type"></a> [restored\_instance\_machine\_type](#input\_restored\_instance\_machine\_type) | Machine type of the restored Compute Engine instance, required when var.backup\_id is set | `string` | `""` | no |
 | <a name="input_restored_instance_name"></a> [restored\_instance\_name](#input\_restored\_instance\_name) | Name of the restored Compute Engine instance | `string` | `"restored-instance"` | no |
+| <a name="input_restored_instance_service_account_email"></a> [restored\_instance\_service\_account\_email](#input\_restored\_instance\_service\_account\_email) | Existing service account email to attach to the restored instance; leave empty to have the module create a dedicated service account with no IAM roles granted | `string` | `""` | no |
+| <a name="input_restored_instance_shielded_config"></a> [restored\_instance\_shielded\_config](#input\_restored\_instance\_shielded\_config) | Shielded VM options for the restored Compute Engine instance; disable a field only if the source image was never built/signed for it | <pre>object({<br/>    enable_secure_boot          = bool<br/>    enable_vtpm                 = bool<br/>    enable_integrity_monitoring = bool<br/>  })</pre> | <pre>{<br/>  "enable_integrity_monitoring": true,<br/>  "enable_secure_boot": true,<br/>  "enable_vtpm": true<br/>}</pre> | no |
 | <a name="input_subnetwork"></a> [subnetwork](#input\_subnetwork) | Self-link of the subnetwork the restored instance attaches to | `string` | `""` | no |
 
 ## Outputs
@@ -117,7 +124,11 @@ resource "google_project_iam_custom_role" "terraform_pike" {
     "backupdr.backupVaults.delete",
     "backupdr.backupVaults.get",
     "backupdr.backupVaults.update",
-    "backupdr.bvbackups.restore"
+    "backupdr.bvbackups.restore",
+    "iam.serviceAccounts.create",
+    "iam.serviceAccounts.delete",
+    "iam.serviceAccounts.get",
+    "iam.serviceAccounts.update"
   ]
 }
 
@@ -128,7 +139,8 @@ resource "google_project_iam_custom_role" "terraform_pike_plan" {
   title       = "terraform_pike_plan"
   description = "A user with least privileges"
   permissions = [
-    "backupdr.backupVaults.get"
+    "backupdr.backupVaults.get",
+    "iam.serviceAccounts.get"
   ]
 }
 
